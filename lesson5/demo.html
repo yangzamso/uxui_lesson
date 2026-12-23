@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5초 테스트 화면</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e8ebf0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #1c1f26; }
+  .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 18px 16px 8px; }
+  .controls button { font-size: 15px; padding: 10px 16px; border-radius: 8px; border: 1px solid #1c1f26; background: #fff; cursor: pointer; }
+  .controls button.on { background: #1c1f26; color: #fff; }
+  .wrap { display: flex; justify-content: center; padding: 12px 16px 32px; }
+  .phone { width: 360px; max-width: 100%; height: 740px; background: #fff; border-radius: 28px; border: 8px solid #1c1f26; position: relative; overflow: hidden; }
+  .scroll { height: 100%; overflow-y: auto; }
+  .hidden { display: none !important; }
+  .cover { position: absolute; inset: 0; background: #1c1f26; color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 28px; font-size: 18px; line-height: 1.5; z-index: 5; }
+  .cover b { font-size: 22px; }
+  .cover p { margin: 0; }
+
+  /* 박스 보기 */
+  .boxes .phone * { outline: 1px solid rgba(224, 49, 49, .7); }
+
+  /* 화면 1 */
+  #s1 { font-size: 14px; color: #333; }
+  #s1 .b-top { padding: 6px 11px; text-align: right; border-bottom: 1px solid #ccc; }
+  #s1 .b-img { height: 120px; background: #d0ebff; margin: 13px 27px 4px 5px; border: 1px solid #aaa; }
+  #s1 .b-title { text-align: center; margin: 3px 0; }
+  #s1 .b-rate { text-align: right; padding-right: 30px; margin: 19px 0 2px; }
+  #s1 .b-box { border: 1px solid #bbb; margin: 9px 14px 21px 6px; padding: 4px 9px; }
+  #s1 .b-btn { display: block; margin: 7px auto 26px; font-size: 13px; padding: 5px 10px; background: #e9ecef; border: 1px solid #aaa; border-radius: 3px; }
+  #s1 .b-slots { margin: 4px 3px 15px 22px; }
+  #s1 .b-loc { text-align: left; margin: 31px 8px 6px; border-top: 1px solid #ccc; padding-top: 5px; }
+
+  /* 화면 2 */
+  #s2 .scroll { padding-bottom: 96px; }
+  #s2 .head { display: flex; align-items: center; height: 56px; padding: 0 16px; }
+  #s2 .back { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  #s2 .img { height: 180px; background: #d0ebff; margin: 0 16px; border-radius: 12px; }
+  #s2 .info { padding: 24px 16px 0; }
+  #s2 h1 { font-size: 22px; margin: 0 0 4px; }
+  #s2 .sub { font-size: 13px; color: #566176; }
+  #s2 .tags { display: flex; gap: 6px; margin-top: 12px; }
+  #s2 .tag { font-size: 12px; background: #f1f3f5; color: #495057; border-radius: 4px; padding: 3px 8px; }
+  #s2 .sec { padding: 32px 16px 0; }
+  #s2 h2 { font-size: 16px; margin: 0 0 12px; }
+  #s2 .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  #s2 .slot { text-align: center; font-size: 14px; padding: 12px 0; border: 1px solid #dee2e6; border-radius: 8px; }
+  #s2 .slot.off { color: #6b7280; background: #f8f9fa; text-decoration: line-through; }
+  #s2 .slot.sel { border-color: #3b5bdb; background: #edf2ff; color: #3b5bdb; font-weight: 700; }
+  #s2 ul { margin: 0; padding-left: 18px; font-size: 14px; color: #495057; line-height: 1.7; }
+  #s2 .bottom { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #e9ecef; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  #s2 .picked { flex: 1; }
+  #s2 .picked small { display: block; font-size: 12px; color: #566176; }
+  #s2 .picked b { font-size: 15px; }
+  #s2 .cta { background: #3b5bdb; color: #fff; border: 0; border-radius: 10px; padding: 14px 28px; font-size: 16px; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <button id="t1" class="on" onclick="show(1)">화면 1</button>
+  <button id="t2" onclick="show(2)">화면 2</button>
+  <button id="tf" onclick="flash()">5초 보여주기</button>
+  <button id="ta" onclick="reveal()">계속 보기</button>
+  <button id="tb" onclick="toggleBoxes()">박스 구조 보기</button>
+</div>
+
+<div class="wrap" id="wrap">
+
+  <!-- 화면 1 -->
+  <div class="phone" id="s1">
+    <div class="scroll">
+      <div class="b-top">← 뒤로</div>
+      <div class="b-img"></div>
+      <div class="b-title">소회의실 A</div>
+      <div class="b-rate">시간당 8,000원</div>
+      <div class="b-box">화이트보드, 콘센트 있음. 넓이는 18㎡입니다.</div>
+      <button class="b-btn">예약하기</button>
+      <div class="b-box">
+        이용 안내<br>
+        음식물 반입 금지 · 최대 4인 · 퇴실 시 정리 · 최대 2시간
+      </div>
+      <div class="b-slots">
+        오늘 가능한 시간: 13:00 14:00 15:00 16:00 17:00 18:00 (13:00, 16:00 마감)
+      </div>
+      <div class="b-box" style="text-align:center">선택한 시간: 14:00~15:00</div>
+      <div class="b-loc">위치: 3층</div>
+    </div>
+    <div class="cover" id="c1"></div>
+  </div>
+
+  <!-- 화면 2 -->
+  <div class="phone hidden" id="s2">
+    <div class="scroll">
+      <div class="head"><div class="back">←</div></div>
+      <div class="img"></div>
+
+      <div class="info">
+        <h1>소회의실 A</h1>
+        <div class="sub">3층 · 시간당 8,000원</div>
+        <div class="tags"><span class="tag">최대 4인</span><span class="tag">화이트보드</span><span class="tag">콘센트</span><span class="tag">18㎡</span></div>
+      </div>
+
+      <div class="sec">
+        <h2>오늘 예약 가능한 시간</h2>
+        <div class="slots">
+          <div class="slot off">13:00</div>
+          <div class="slot sel">14:00</div>
+          <div class="slot">15:00</div>
+          <div class="slot off">16:00</div>
+          <div class="slot">17:00</div>
+          <div class="slot">18:00</div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>이용 안내</h2>
+        <ul>
+          <li>한 번에 최대 2시간까지 예약할 수 있어요</li>
+          <li>음식물은 반입할 수 없어요</li>
+          <li>퇴실할 때 자리를 정리해 주세요</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="picked"><small>선택한 시간</small><b>14:00~15:00</b></div>
+      <button class="cta">예약하기</button>
+    </div>
+    <div class="cover hidden" id="c2"></div>
+  </div>
+
+</div>
+
+<script>
+  var READY = "<b>준비되면 [5초 보여주기]를 누르세요</b>";
+  var ASK = "<b>답해 보세요</b><p>1. 무슨 화면인가요?</p><p>2. 공간 이름은?</p><p>3. 어디에 있나요?</p><p>4. 예약하려면 무엇을 누르나요?</p>";
+  var now = 1, timer = null;
+  function cover(html) {
+    [1, 2].forEach(function (n) {
+      var c = document.getElementById("c" + n);
+      c.innerHTML = html || "";
+      c.classList.toggle("hidden", !html);
+    });
+  }
+  function flash() {
+    clearTimeout(timer);
+    document.querySelector("#s" + now + " .scroll").scrollTop = 0;
+    cover("");
+    timer = setTimeout(function () { cover(ASK); }, 5000);
+  }
+  function reveal() { clearTimeout(timer); cover(""); }
+  function show(n) {
+    now = n; clearTimeout(timer); cover(READY);
+    document.getElementById("s1").classList.toggle("hidden", n !== 1);
+    document.getElementById("s2").classList.toggle("hidden", n !== 2);
+    document.getElementById("t1").classList.toggle("on", n === 1);
+    document.getElementById("t2").classList.toggle("on", n === 2);
+  }
+  function toggleBoxes() {
+    var on = document.getElementById("wrap").classList.toggle("boxes");
+    document.getElementById("tb").classList.toggle("on", on);
+    document.getElementById("tb").textContent = on ? "박스 구조 숨기기" : "박스 구조 보기";
+  }
+  cover(READY);
+</script>
+</body>
+</html>

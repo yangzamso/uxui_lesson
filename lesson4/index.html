@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공유공간 센터 | 회의실 예약</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f6f9; color: #1c2430; font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; line-height: 1.5; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  header { background: #fff; border-bottom: 1px solid #e1e6ee; }
+  .bar { max-width: 520px; margin: 0 auto; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-weight: 800; font-size: 18px; }
+  .links { display: flex; gap: 14px; font-size: 14px; }
+  .links a { color: #4a5566; cursor: pointer; }
+
+  main { max-width: 520px; margin: 0 auto; padding: 24px 20px 64px; }
+  h1 { font-size: 24px; margin: 0 0 20px; }
+  .field { margin-bottom: 24px; }
+  .label { display: block; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  .control { width: 100%; padding: 13px 14px; border: 1px solid #ccd4e0; border-radius: 10px; background: #fff; font-size: 16px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .options.wide { flex-direction: row; flex-wrap: wrap; gap: 10px 20px; }
+  .options label { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+  .options input { width: 18px; height: 18px; accent-color: #2f55c7; margin: 0; }
+
+  .info { background: #fff; border: 1px solid #e1e6ee; border-radius: 14px; padding: 18px; }
+  .info strong { display: block; font-size: 18px; }
+  .info p { margin: 4px 0 12px; color: #4a5566; font-size: 15px; }
+  .marks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .marks span { background: #e8edf8; color: #2f4377; font-size: 14px; border-radius: 6px; padding: 4px 10px; }
+
+  .buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 32px; }
+  .buttons button, .info button { background: #2f55c7; color: #fff; border: 0; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 700; width: 100%; }
+  .info button { margin-top: 16px; }
+  .list { display: flex; flex-direction: column; gap: 14px; }
+  .none { color: #4a5566; }
+
+  .page { display: none; }
+  .page.show { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <span class="logo">공유공간 센터</span>
+    <span class="links"><a id="go-find">공간 찾기</a><a id="go-mine">내 예약</a></span>
+  </div>
+</header>
+
+<main>
+
+  <!-- 화면 1: 공간 찾기 -->
+  <section class="page show" id="page-find">
+    <h1>공간 찾기</h1>
+    <div class="field">
+      <label class="label" for="filter">조건</label>
+      <select class="control" id="filter">
+        <option value="">전체</option>
+        <option>4인 이하</option>
+        <option>모니터</option>
+        <option>화이트보드</option>
+        <option>조용한</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="room">공간</label>
+      <select class="control" id="room"></select>
+    </div>
+    <div id="room-info"></div>
+  </section>
+
+  <!-- 화면 2: 예약 정보 -->
+  <section class="page" id="page-form">
+    <h1 id="form-title"></h1>
+    <div class="field">
+      <label class="label" for="date">날짜</label>
+      <input class="control" id="date" type="text" autocomplete="off">
+    </div>
+    <div class="field">
+      <span class="label">시간</span>
+      <div class="options" id="times"></div>
+    </div>
+    <div class="field">
+      <label class="label" for="people">인원</label>
+      <select class="control" id="people"></select>
+    </div>
+    <div class="field">
+      <span class="label">이용 목적 (하나만 선택)</span>
+      <div class="options wide" id="purpose"></div>
+    </div>
+    <div class="field">
+      <span class="label">필요한 비품 (모두 선택)</span>
+      <div class="options wide" id="items"></div>
+    </div>
+    <div class="field">
+      <label class="label" for="memo">요청 사항</label>
+      <input class="control" id="memo" type="text" autocomplete="off">
+    </div>
+    <div class="field">
+      <span class="label">이용 30분 전 알림</span>
+      <div class="options wide">
+        <label><input type="radio" name="alarm" value="받기"> 받기</label>
+        <label><input type="radio" name="alarm" value="받지 않기" checked> 받지 않기</label>
+      </div>
+    </div>
+    <div class="buttons">
+      <button type="button" id="book">예약하기</button>
+      <button type="button" id="reset">다시 입력하기</button>
+      <button type="button" id="back">취소</button>
+    </div>
+  </section>
+
+  <!-- 화면 3: 내 예약 -->
+  <section class="page" id="page-mine">
+    <h1>내 예약</h1>
+    <div class="field">
+      <label class="label" for="view">보기</label>
+      <select class="control" id="view">
+        <option value="next">다가오는 예약</option>
+        <option value="past">지난 예약</option>
+      </select>
+    </div>
+    <div class="list" id="bookings"></div>
+  </section>
+
+</main>
+
+<script>
+  // 공간 정보
+  var ROOMS = [
+    { name: "소회의실 A",    floor: "3층", price: 8000,  max: 4,  marks: ["예약 가능", "4인", "화이트보드"],  tags: ["4인 이하", "화이트보드"] },
+    { name: "소회의실 B",    floor: "3층", price: 8000,  max: 4,  marks: ["4인", "모니터", "예약 가능"],      tags: ["4인 이하", "모니터"] },
+    { name: "중회의실",      floor: "2층", price: 15000, max: 8,  marks: ["8인", "마감 임박", "모니터"],      tags: ["모니터"] },
+    { name: "세미나실",      floor: "2층", price: 30000, max: 20, marks: ["20인", "모니터", "예약 가능"],     tags: ["모니터"] },
+    { name: "집중실",        floor: "5층", price: 3000,  max: 1,  marks: ["1인", "조용한", "예약 가능"],      tags: ["4인 이하", "조용한"] },
+    { name: "화상회의 부스", floor: "5층", price: 5000,  max: 2,  marks: ["마감 임박", "2인", "조용한"],      tags: ["4인 이하", "조용한", "모니터"] }
+  ];
+  var PURPOSES = ["회의", "스터디", "면접", "강의"];
+  var ITEMS = ["멀티탭", "HDMI 케이블", "마이크", "웹캠"];
+  var KEY = "room-bookings";
+  var room = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function show(name) {
+    document.querySelectorAll(".page").forEach(function (el) { el.classList.remove("show"); });
+    $("page-" + name).classList.add("show");
+    window.scrollTo(0, 0);
+  }
+
+  // 예약 내역은 이 브라우저에만 저장된다
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
+  }
+  function save(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  // 화면 1
+  function drawRooms() {
+    var f = $("filter").value;
+    var list = ROOMS.filter(function (r) { return !f || r.tags.indexOf(f) !== -1; });
+    $("room").innerHTML = '<option value="">선택해 주세요</option>' +
+      list.map(function (r) { return "<option>" + r.name + "</option>"; }).join("");
+    $("room-info").innerHTML = "";
+  }
+  $("filter").onchange = drawRooms;
+  $("room").onchange = function () {
+    room = ROOMS.filter(function (r) { return r.name === $("room").value; })[0] || null;
+    if (!room) { $("room-info").innerHTML = ""; return; }
+    $("room-info").innerHTML = '<div class="info"><strong>' + room.name + "</strong><p>" + room.floor +
+      " · 시간당 " + room.price.toLocaleString() + '원</p><div class="marks">' +
+      room.marks.map(function (m) { return "<span>" + m + "</span>"; }).join("") +
+      '</div><button type="button" id="choose">이 공간 예약하기</button></div>';
+    $("choose").onclick = openForm;
+  };
+
+  // 화면 2
+  function drawForm() {
+    $("form-title").textContent = room.name + " 예약";
+    $("date").value = "";
+    $("memo").value = "";
+    var t = "";
+    for (var h = 9; h <= 20; h++) {
+      var s = (h < 10 ? "0" : "") + h + ":00";
+      t += '<label><input type="radio" name="time" value="' + s + '"> ' + s + "</label>";
+    }
+    $("times").innerHTML = t;
+    var p = "";
+    for (var n = 1; n <= room.max; n++) p += "<option>" + n + "명</option>";
+    $("people").innerHTML = p;
+    $("purpose").innerHTML = PURPOSES.map(function (x) {
+      return '<label><input type="checkbox" name="purpose" value="' + x + '"> ' + x + "</label>";
+    }).join("");
+    $("items").innerHTML = ITEMS.map(function (x) {
+      return '<label><input type="radio" name="item" value="' + x + '"> ' + x + "</label>";
+    }).join("");
+    document.querySelector('input[name="alarm"][value="받지 않기"]').checked = true;
+  }
+  function openForm() { drawForm(); show("form"); }
+  function picked(name) {
+    return Array.prototype.map.call(document.querySelectorAll('input[name="' + name + '"]:checked'),
+      function (el) { return el.value; });
+  }
+
+  $("reset").onclick = drawForm;
+  $("back").onclick = function () { show("find"); };
+  $("book").onclick = function () {
+    if (!$("date").value.trim()) { alert("날짜를 입력해 주세요."); return; }
+    if (!picked("time").length) { alert("시간을 선택해 주세요."); return; }
+    if (!picked("purpose").length) { alert("이용 목적을 선택해 주세요."); return; }
+    var list = load();
+    list.unshift({ room: room.name, floor: room.floor, date: $("date").value.trim(), time: picked("time")[0],
+                   people: $("people").value, purpose: picked("purpose").join(", ") });
+    save(list);
+    openMine();
+  };
+
+  // 화면 3
+  function drawBookings() {
+    var box = $("bookings");
+    box.innerHTML = "";
+    if ($("view").value === "past") { box.innerHTML = '<p class="none">지난 예약이 없습니다.</p>'; return; }
+    var list = load();
+    if (!list.length) { box.innerHTML = '<p class="none">아직 예약한 공간이 없습니다. 공간 찾기에서 예약해 보세요.</p>'; return; }
+    list.forEach(function (b, i) {
+      var card = document.createElement("div");
+      card.className = "info";
+      card.innerHTML = "<strong></strong><p></p><button type=\"button\">예약 취소</button>";
+      card.querySelector("strong").textContent = b.room;
+      card.querySelector("p").textContent = b.floor + " · " + b.date + " " + b.time + " · " + b.people + " · " + b.purpose;
+      card.querySelector("button").onclick = function () {
+        var l = load(); l.splice(i, 1); save(l); drawBookings();
+      };
+      box.appendChild(card);
+    });
+  }
+  function openMine() { $("view").value = "next"; drawBookings(); show("mine"); }
+  $("view").onchange = drawBookings;
+  $("go-find").onclick = function () { show("find"); };
+  $("go-mine").onclick = openMine;
+
+  drawRooms();
+</script>
+</body>
+</html>

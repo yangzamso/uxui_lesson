@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>색과 글꼴 비교 화면</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e8ebf0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #1c1f26; }
+  .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 18px 16px 8px; }
+  .controls button { font-size: 15px; padding: 10px 16px; border-radius: 8px; border: 1px solid #1c1f26; background: #fff; cursor: pointer; }
+  .controls button.on { background: #1c1f26; color: #fff; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; padding: 12px 16px 32px; }
+  .phone { width: 360px; max-width: 100%; height: 740px; border-radius: 28px; border: 8px solid #1c1f26; position: relative; overflow: hidden; background: #fff; }
+  .scroll { height: 100%; overflow-y: auto; padding-bottom: 96px; }
+  .hidden { display: none !important; }
+  .gray .phone { filter: grayscale(1); }
+
+  /* 공통 배치 */
+  .head { display: flex; align-items: center; height: 56px; padding: 0 16px; }
+  .back { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .img { height: 180px; margin: 0 16px; border-radius: 12px; }
+  .info { padding: 24px 16px 0; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .sec { padding: 32px 16px 0; }
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .slot { text-align: center; padding: 12px 0; border-radius: 8px; }
+  ul { margin: 0; padding-left: 18px; line-height: 1.7; }
+  .bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px; display: flex; align-items: center; gap: 8px; }
+  .picked { flex: 1; }
+  .picked small { display: block; }
+  .bottom button { border: 0; border-radius: 10px; padding: 14px 16px; font-size: 16px; font-weight: 700; }
+
+  /* ───── 화면 1 ───── */
+  #s1 .head { background: linear-gradient(90deg, #8e44ad, #e84393); color: #fff; }
+  #s1 .img { background: #74b9ff; margin-top: 12px; }
+  #s1 h1 { font-family: "Comic Sans MS", "Chalkboard SE", cursive; color: #e67e22; font-size: 25px; margin: 0 0 4px; }
+  #s1 .sub { font-family: Georgia, "Batang", serif; color: #f1c40f; font-size: 15px; }
+  #s1 .tag { font-family: "Courier New", monospace; color: #fff; font-size: 13px; padding: 3px 8px; border-radius: 12px; }
+  #s1 h2 { font-family: Georgia, "Batang", serif; color: #0984e3; text-decoration: underline; font-size: 19px; margin: 0 0 12px; }
+  #s1 h2.alt { font-size: 17px; color: #6c5ce7; }
+  #s1 .slot { color: #fff; font-size: 15px; }
+  #s1 .ok { background: #2ecc71; }
+  #s1 .no { background: #e74c3c; }
+  #s1 .sel { background: #27ae60; font-weight: 700; }
+  #s1 ul { font-family: "Courier New", monospace; color: #c8c8c8; font-size: 13px; }
+  #s1 .bottom { background: #ffeaa7; }
+  #s1 .picked small { color: #fab1a0; font-size: 11px; }
+  #s1 .picked b { color: #d35400; font-size: 17px; font-family: Georgia, serif; }
+  #s1 .like { background: #d63031; color: #fff; }
+  #s1 .cta { background: #e17055; color: #fff; }
+
+  /* ───── 화면 2 ───── */
+  #s2 {
+    --primary: #3b5bdb;
+    --primary-weak: #edf2ff;
+    --text: #1c1f26;
+    --text-sub: #5f6670;
+    --border: #dee2e6;
+    --surface: #f1f3f5;
+    --disabled: #6b7280;
+    --font: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --fs-title: 22px; --fs-heading: 16px; --fs-body: 14px; --fs-caption: 12px;
+    font-family: var(--font); color: var(--text);
+  }
+  #s2 .img { background: var(--primary-weak); }
+  #s2 h1 { font-size: var(--fs-title); font-weight: 700; margin: 0 0 4px; }
+  #s2 .sub { font-size: var(--fs-body); color: var(--text-sub); }
+  #s2 .tag { font-size: var(--fs-caption); background: var(--surface); color: #495057; border-radius: 4px; padding: 3px 8px; }
+  #s2 h2 { font-size: var(--fs-heading); font-weight: 700; margin: 0 0 12px; }
+  #s2 .slot { font-size: var(--fs-body); border: 1px solid var(--border); }
+  #s2 .no { color: var(--disabled); background: #f8f9fa; text-decoration: line-through; }
+  #s2 .sel { border: 2px solid var(--primary); background: var(--primary-weak); color: var(--primary); font-weight: 700; }
+  #s2 ul { font-size: var(--fs-body); color: var(--text-sub); }
+  #s2 .bottom { background: #fff; border-top: 1px solid var(--border); }
+  #s2 .picked small { font-size: var(--fs-caption); color: var(--text-sub); }
+  #s2 .picked b { font-size: 15px; }
+  #s2 .like { width: 48px; height: 48px; padding: 0; background: #fff; border: 1px solid var(--border); color: var(--text-sub); font-size: 20px; }
+  #s2 .cta { background: var(--primary); color: #fff; padding: 14px 28px; }
+
+  /* 규칙표 */
+  .rules { width: 360px; max-width: 100%; background: #fff; border-radius: 16px; padding: 20px; font-family: "Pretendard", -apple-system, "Malgun Gothic", sans-serif; align-self: flex-start; }
+  .rules h3 { margin: 0 0 12px; font-size: 18px; }
+  .rules h4 { margin: 18px 0 8px; font-size: 14px; color: #5f6670; }
+  .sw { display: flex; align-items: center; gap: 10px; font-size: 13px; margin-bottom: 6px; }
+  .sw i { width: 28px; height: 28px; border-radius: 6px; border: 1px solid #dee2e6; flex-shrink: 0; }
+  .sw code { color: #5f6670; font-size: 12px; margin-left: auto; }
+  .ty div { margin-bottom: 6px; }
+  .ty span { color: #5f6670; font-size: 12px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <button id="t1" class="on" onclick="show(1)">화면 1</button>
+  <button id="t2" onclick="show(2)">화면 2</button>
+  <button id="tg" onclick="toggleGray()">흑백으로 보기</button>
+  <button id="tr" onclick="toggleRules()">디자인 규칙표 보기</button>
+</div>
+
+<div class="wrap" id="wrap">
+
+  <!-- 화면 1 -->
+  <div class="phone" id="s1">
+    <div class="scroll">
+      <div class="head"><div class="back">←</div></div>
+      <div class="img"></div>
+      <div class="info">
+        <h1>소회의실 A</h1>
+        <div class="sub">3층 · 시간당 8,000원</div>
+        <div class="tags">
+          <span class="tag" style="background:#fd79a8">최대 4인</span>
+          <span class="tag" style="background:#00b894">화이트보드</span>
+          <span class="tag" style="background:#6c5ce7">콘센트</span>
+          <span class="tag" style="background:#fdcb6e">18㎡</span>
+        </div>
+      </div>
+      <div class="sec">
+        <h2>오늘 예약 가능한 시간</h2>
+        <div class="slots">
+          <div class="slot no">13:00</div>
+          <div class="slot sel">14:00</div>
+          <div class="slot ok">15:00</div>
+          <div class="slot no">16:00</div>
+          <div class="slot ok">17:00</div>
+          <div class="slot ok">18:00</div>
+        </div>
+      </div>
+      <div class="sec">
+        <h2 class="alt">이용 안내</h2>
+        <ul>
+          <li>한 번에 최대 2시간까지 예약할 수 있어요</li>
+          <li>음식물은 반입할 수 없어요</li>
+          <li>퇴실할 때 자리를 정리해 주세요</li>
+        </ul>
+      </div>
+    </div>
+    <div class="bottom">
+      <div class="picked"><small>선택한 시간</small><b>14:00~15:00</b></div>
+      <button class="like">찜하기</button>
+      <button class="cta">예약하기</button>
+    </div>
+  </div>
+
+  <!-- 화면 2 -->
+  <div class="phone hidden" id="s2">
+    <div class="scroll">
+      <div class="head"><div class="back">←</div></div>
+      <div class="img"></div>
+      <div class="info">
+        <h1>소회의실 A</h1>
+        <div class="sub">3층 · 시간당 8,000원</div>
+        <div class="tags">
+          <span class="tag">최대 4인</span><span class="tag">화이트보드</span><span class="tag">콘센트</span><span class="tag">18㎡</span>
+        </div>
+      </div>
+      <div class="sec">
+        <h2>오늘 예약 가능한 시간</h2>
+        <div class="slots">
+          <div class="slot no">13:00</div>
+          <div class="slot sel">✓ 14:00</div>
+          <div class="slot">15:00</div>
+          <div class="slot no">16:00</div>
+          <div class="slot">17:00</div>
+          <div class="slot">18:00</div>
+        </div>
+      </div>
+      <div class="sec">
+        <h2>이용 안내</h2>
+        <ul>
+          <li>한 번에 최대 2시간까지 예약할 수 있어요</li>
+          <li>음식물은 반입할 수 없어요</li>
+          <li>퇴실할 때 자리를 정리해 주세요</li>
+        </ul>
+      </div>
+    </div>
+    <div class="bottom">
+      <div class="picked"><small>선택한 시간</small><b>14:00~15:00</b></div>
+      <button class="like" aria-label="찜하기">♡</button>
+      <button class="cta">예약하기</button>
+    </div>
+  </div>
+
+  <!-- 규칙표 -->
+  <div class="rules hidden" id="rules">
+    <h3>화면 2의 디자인 규칙</h3>
+    <h4>색 (6가지 + 비활성)</h4>
+    <div class="sw"><i style="background:#3b5bdb"></i>주요색 — 주요 버튼, 선택됨<code>#3B5BDB</code></div>
+    <div class="sw"><i style="background:#edf2ff"></i>주요색 연하게 — 선택 배경, 이미지 자리<code>#EDF2FF</code></div>
+    <div class="sw"><i style="background:#1c1f26"></i>기본 글자<code>#1C1F26</code></div>
+    <div class="sw"><i style="background:#5f6670"></i>보조 글자<code>#5F6670</code></div>
+    <div class="sw"><i style="background:#dee2e6"></i>테두리<code>#DEE2E6</code></div>
+    <div class="sw"><i style="background:#f1f3f5"></i>옅은 배경 — 태그<code>#F1F3F5</code></div>
+    <div class="sw"><i style="background:#6b7280"></i>비활성 — 마감된 시간<code>#6B7280</code></div>
+    <h4>글꼴</h4>
+    <div>Pretendard 한 가지 · 굵기는 보통(400)과 굵게(700) 두 가지</div>
+    <h4>글자 크기 (4단계)</h4>
+    <div class="ty">
+      <div style="font-size:22px;font-weight:700">제목<span>22px · 굵게</span></div>
+      <div style="font-size:16px;font-weight:700">섹션 제목<span>16px · 굵게</span></div>
+      <div style="font-size:14px">본문<span>14px · 보통</span></div>
+      <div style="font-size:12px">작은 글자<span>12px · 보통</span></div>
+    </div>
+    <h4>모양</h4>
+    <div style="font-size:14px">모서리 둥글기: 작은 요소 4px · 버튼과 시간 칸 8~10px · 이미지 12px</div>
+  </div>
+
+</div>
+
+<script>
+  function show(n) {
+    document.getElementById("s1").classList.toggle("hidden", n !== 1);
+    document.getElementById("s2").classList.toggle("hidden", n !== 2);
+    document.getElementById("t1").classList.toggle("on", n === 1);
+    document.getElementById("t2").classList.toggle("on", n === 2);
+  }
+  function toggleGray() {
+    var on = document.getElementById("wrap").classList.toggle("gray");
+    document.getElementById("tg").classList.toggle("on", on);
+  }
+  function toggleRules() {
+    var on = !document.getElementById("rules").classList.toggle("hidden");
+    document.getElementById("tr").classList.toggle("on", on);
+  }
+</script>
+</body>
+</html>

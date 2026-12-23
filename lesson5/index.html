@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공유공간 센터 | 회의실 예약</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f6f9; color: #1c2430; font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 15px; line-height: 1.5; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  p, h1, h2 { margin: 0; font-size: 15px; font-weight: 400; }
+
+  header { background: #fff; border-bottom: 1px solid #ccd4e0; }
+  .bar { max-width: 520px; margin: 0 auto; padding: 9px 13px; display: flex; justify-content: space-between; align-items: center; }
+  .links { display: flex; gap: 14px; }
+  .links a { color: #2f55c7; cursor: pointer; }
+  main { max-width: 520px; margin: 0 auto; padding: 11px 9px 50px 14px; }
+  .page { display: none; }
+  .page.show { display: block; }
+
+  .chip { border: 1px solid #ccd4e0; border-radius: 16px; background: #fff; padding: 2px 10px; margin: 0 3px 5px 0; }
+  .chip.on { background: #e8edf8; border-color: #2f55c7; color: #2f4377; }
+  .act { background: #fff; border: 1px solid #ccd4e0; border-radius: 4px; padding: 2px 9px; }
+  .box { border: 1px solid #ccd4e0; padding: 3px 8px; }
+
+  /* 공간 찾기 */
+  #page-find h1 { text-align: center; margin: 3px 0 19px; }
+  #filters { text-align: right; margin: 0 0 7px 30px; }
+  .room { border: 1px solid #ccd4e0; background: #fff; padding: 13px 7px 6px 12px; margin-bottom: 5px; }
+  .room .name { margin-bottom: 14px; }
+  .room .marks { margin: 0 0 11px 17px; }
+  .room .act { display: block; margin: 0 0 18px auto; }
+  .room .where { margin-top: 13px; }
+  .room:nth-child(even) .name { text-align: right; }
+  .room:nth-child(even) .marks { margin: 5px 26px 9px 0; }
+  .room:nth-child(even) .act { margin: 9px auto 21px; }
+  .room:nth-child(even) .where { text-align: center; }
+
+  /* 예약 정보 */
+  #page-form h1 { text-align: right; margin: 0 11px 22px 0; }
+  #summary { margin: 0 0 17px 21px; }
+  .label { display: block; margin: 3px 0 15px; }
+  .one { margin-left: 19px; }
+  .two { text-align: center; }
+  .control { display: block; padding: 4px 9px; border: 1px solid #ccd4e0; background: #fff; }
+  #date { width: 62%; }
+  #memo { width: 81%; margin-left: 25px; }
+  #book { display: block; margin: 23px 0 9px 37%; }
+  #times button { border: 1px solid #ccd4e0; background: #fff; border-radius: 4px; padding: 1px 5px; margin: 0 2px 3px 0; }
+  #times button:nth-child(3n) { padding: 3px 17px; margin-left: 9px; }
+  #times button:nth-child(4n) { padding: 1px 11px; }
+  #times button.on { background: #e8edf8; border-color: #2f55c7; color: #2f4377; }
+  .count { display: flex; align-items: center; justify-content: flex-end; gap: 9px; margin-right: 27px; }
+  #back { margin-top: 33px; }
+
+  /* 내 예약 */
+  #page-mine h1 { margin: 0 0 6px 33px; }
+  #views { text-align: center; margin: 0 0 21px; }
+  .booking { padding: 11px 5px 3px 10px; background: #fff; border: 1px solid #ccd4e0; margin-bottom: 4px; }
+  .booking .num { margin-bottom: 12px; }
+  .booking .detail { margin: 0 9px 16px 4px; }
+  .booking .name { text-align: right; margin: 0 15px 20px 0; }
+  .booking .drop { display: block; width: 100%; background: #2f55c7; border: 0; color: #fff; padding: 15px; font-size: 18px; font-weight: 700; }
+  .none { margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <span>공유공간 센터</span>
+    <span class="links"><a id="go-find">공간 찾기</a><a id="go-mine">내 예약</a></span>
+  </div>
+</header>
+
+<main>
+
+  <!-- 화면 1: 공간 찾기 -->
+  <section class="page" id="page-find">
+    <h1>공간 찾기</h1>
+    <div id="filters"></div>
+    <div id="rooms"></div>
+  </section>
+
+  <!-- 화면 2: 예약 정보 -->
+  <section class="page" id="page-form">
+    <h1>예약 정보 입력</h1>
+    <p id="summary" class="box"></p>
+    <label class="label" for="date">날짜</label>
+    <input class="control" id="date" type="date">
+    <label class="label one" for="memo">요청 사항</label>
+    <input class="control" id="memo" type="text" placeholder="예: 의자 2개 추가" autocomplete="off">
+    <button type="button" class="act" id="book">예약하기</button>
+    <span class="label two">시간 (1시간씩)</span>
+    <div id="times" class="box"></div>
+    <span class="label">인원</span>
+    <div class="count"><button type="button" class="act" id="less" aria-label="한 명 빼기">−</button><span id="people"></span><button type="button" class="act" id="more" aria-label="한 명 더하기">+</button></div>
+    <p id="total" class="box"></p>
+    <button type="button" class="act" id="back">다른 공간 보기</button>
+  </section>
+
+  <!-- 화면 3: 내 예약 -->
+  <section class="page" id="page-mine">
+    <h1>내 예약</h1>
+    <div id="views"><button type="button" class="chip on" data-view="next">다가오는 예약</button><button type="button" class="chip" data-view="past">지난 예약</button></div>
+    <div id="bookings"></div>
+  </section>
+
+</main>
+
+<script>
+  var ROOMS = [
+    { name: "소회의실 A",    floor: "3층", size: 18, price: 8000,  max: 4,  tools: ["화이트보드"] },
+    { name: "소회의실 B",    floor: "3층", size: 18, price: 8000,  max: 4,  tools: ["모니터"] },
+    { name: "중회의실",      floor: "2층", size: 36, price: 15000, max: 8,  tools: ["모니터", "화이트보드"] },
+    { name: "세미나실",      floor: "2층", size: 72, price: 30000, max: 20, tools: ["모니터", "마이크"] },
+    { name: "집중실",        floor: "5층", size: 5,  price: 3000,  max: 1,  tools: ["스탠드"] },
+    { name: "화상회의 부스", floor: "5층", size: 7,  price: 5000,  max: 2,  tools: ["모니터", "웹캠"] }
+  ];
+  var FILTERS = [
+    { name: "전체",         ok: function () { return true; } },
+    { name: "4명 이상",     ok: function (r) { return r.max >= 4; } },
+    { name: "모니터",       ok: function (r) { return r.tools.indexOf("모니터") !== -1; } },
+    { name: "만 원 이하",   ok: function (r) { return r.price <= 10000; } }
+  ];
+  var KEY = "room-bookings-5";
+  var room = ROOMS[0], filter = 0, time = "", people = 1, view = "next";
+
+  function $(id) { return document.getElementById(id); }
+  function won(n) { return n.toLocaleString() + "원"; }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function dayAfter(n) {
+    var d = new Date(); d.setDate(d.getDate() + n);
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function korean(iso) {
+    var a = iso.split("-"), d = new Date(+a[0], a[1] - 1, +a[2]);
+    return +a[1] + "월 " + +a[2] + "일 (" + "일월화수목금토"[d.getDay()] + ")";
+  }
+
+  // 예약 내역은 이 브라우저에만 저장된다
+  function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
+  function load() {
+    var list = null;
+    try { list = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    if (!list) {
+      list = [
+        { num: "B-1042", room: "중회의실", floor: "2층", date: dayAfter(1), time: "14:00", people: 6, price: 15000 },
+        { num: "B-1057", room: "화상회의 부스", floor: "5층", date: dayAfter(3), time: "10:00", people: 1, price: 5000 },
+        { num: "B-0988", room: "소회의실 A", floor: "3층", date: dayAfter(-6), time: "16:00", people: 3, price: 8000 }
+      ];
+      save(list);
+    }
+    return list;
+  }
+
+  function open(name) {
+    document.querySelectorAll(".page").forEach(function (el) { el.classList.remove("show"); });
+    $("page-" + name).classList.add("show");
+    if (name === "find") drawRooms();
+    if (name === "form") drawForm();
+    if (name === "mine") drawBookings();
+    window.scrollTo(0, 0);
+  }
+  // 주소 끝에 #find, #form, #mine을 붙이면 그 화면이 바로 열린다
+  function route() {
+    var name = location.hash.slice(1);
+    open(["find", "form", "mine"].indexOf(name) === -1 ? "find" : name);
+  }
+  function go(name) { if (location.hash === "#" + name) route(); else location.hash = name; }
+  window.addEventListener("hashchange", route);
+
+  // 화면 1
+  function drawRooms() {
+    $("filters").innerHTML = FILTERS.map(function (f, i) {
+      return '<button type="button" class="chip' + (i === filter ? " on" : "") + '">' + f.name + "</button>";
+    }).join("");
+    $("filters").querySelectorAll("button").forEach(function (b, i) { b.onclick = function () { filter = i; drawRooms(); }; });
+    var list = ROOMS.filter(FILTERS[filter].ok);
+    $("rooms").innerHTML = list.map(function (r) {
+      return '<div class="room"><h2 class="name">' + r.name + '</h2><p class="marks box">' + r.size + "㎡ · " + r.tools.join(" · ") +
+        '</p><button type="button" class="act">예약하기</button><p class="box">시간당 ' + won(r.price) + " · 최대 " + r.max +
+        '명</p><p class="where">위치: ' + r.floor + "</p></div>";
+    }).join("");
+    $("rooms").querySelectorAll("button").forEach(function (b, i) { b.onclick = function () { room = list[i]; time = ""; people = 1; $("date").value = ""; $("memo").value = ""; go("form"); }; });
+  }
+
+  // 화면 2
+  function drawForm() {
+    $("summary").textContent = room.name + " " + room.floor + " 시간당 " + won(room.price) + " 최대 " + room.max + "명";
+    $("date").min = dayAfter(0);
+    if (!$("date").value) $("date").value = dayAfter(1);
+    var t = "";
+    for (var h = 9; h <= 20; h++) t += '<button type="button"' + (time === pad(h) + ":00" ? ' class="on"' : "") + ">" + pad(h) + ":00</button>";
+    $("times").innerHTML = t;
+    $("times").querySelectorAll("button").forEach(function (b) { b.onclick = function () { time = b.textContent; drawForm(); }; });
+    $("people").textContent = people + "명";
+    $("total").textContent = "선택한 시간 " + (time ? time + "부터 1시간" : "없음") + " 결제 금액 " + won(time ? room.price : 0);
+  }
+  $("less").onclick = function () { if (people > 1) people--; drawForm(); };
+  $("more").onclick = function () { if (people < room.max) people++; drawForm(); };
+  $("back").onclick = function () { go("find"); };
+  $("book").onclick = function () {
+    if (!$("date").value) { alert("날짜를 골라 주세요."); return; }
+    if (!time) { alert("시간을 골라 주세요."); return; }
+    var list = load();
+    list.unshift({ num: "B-" + (1100 + list.length), room: room.name, floor: room.floor, date: $("date").value, time: time, people: people, price: room.price });
+    save(list);
+    time = ""; people = 1; view = "next";
+    go("mine");
+  };
+
+  // 화면 3
+  function drawBookings() {
+    var today = dayAfter(0), all = load();
+    document.querySelectorAll("#views button").forEach(function (b) {
+      b.classList.toggle("on", b.dataset.view === view);
+      b.onclick = function () { view = b.dataset.view; drawBookings(); };
+    });
+    var list = all.filter(function (b) { return view === "next" ? b.date >= today : b.date < today; });
+    $("bookings").innerHTML = list.length ? list.map(function (b) {
+      return '<div class="booking"><p class="num">예약 번호 ' + b.num + " · 결제 " + won(b.price) + " · 인원 " + b.people +
+        '명</p><p class="detail box">' + b.floor + " · " + korean(b.date) + " " + b.time + '부터 1시간</p><h2 class="name">' + b.room + "</h2>" +
+        (view === "next" ? '<button type="button" class="drop">예약 취소</button>' : "") + "</div>";
+    }).join("") : '<p class="none">' + (view === "next" ? "다가오는 예약이 없습니다." : "지난 예약이 없습니다.") + "</p>";
+    $("bookings").querySelectorAll(".drop").forEach(function (btn, i) {
+      btn.onclick = function () {
+        if (!confirm(list[i].room + " 예약을 취소할까요?")) return;
+        all.splice(all.indexOf(list[i]), 1); save(all); drawBookings();
+      };
+    });
+  }
+  $("go-find").onclick = function () { go("find"); };
+  $("go-mine").onclick = function () { view = "next"; go("mine"); };
+
+  route();
+</script>
+</body>
+</html>

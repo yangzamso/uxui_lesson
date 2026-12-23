@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공간 예약 앱</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  :root {
+    --primary: #3b5bdb; --primary-weak: #edf2ff; --text: #1c1f26; --text-sub: #5f6670;
+    --border: #dee2e6; --surface: #f1f3f5; --danger: #c92a2a; --success: #2b8a3e;
+  }
+  body { margin: 0; background: #e8ebf0; font-family: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--text); }
+  .controls { max-width: 760px; margin: 0 auto; padding: 16px 16px 4px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .row span { font-size: 13px; color: #495057; margin-right: 4px; }
+  .controls button { font-family: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid #1c1f26; background: #fff; cursor: pointer; }
+  .controls button.on { background: #1c1f26; color: #fff; }
+  .wrap { display: flex; justify-content: center; padding: 12px 16px 32px; }
+  .phone { width: 360px; max-width: 100%; height: 740px; background: #fff; border-radius: 28px; border: 8px solid #1c1f26; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+  .top { padding: 18px 16px 0; }
+  .top h1 { font-size: 22px; margin: 0 0 12px; }
+  .seg { display: flex; background: var(--surface); border-radius: 10px; padding: 3px; }
+  .seg div { flex: 1; text-align: center; padding: 8px 0; font-size: 14px; border-radius: 8px; color: var(--text-sub); cursor: pointer; }
+  .seg .on { background: #fff; color: var(--text); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .search { margin-top: 12px; width: 100%; font-family: inherit; font-size: 15px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; outline: none; }
+  .search:focus { border-color: var(--primary); }
+  #area { flex: 1; overflow-y: auto; padding: 12px 16px 90px; }
+
+  .card { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--surface); }
+  .card .thumb { width: 52px; height: 52px; border-radius: 8px; background: var(--primary-weak); flex-shrink: 0; }
+  .card .txt { flex: 1; }
+  .card b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .card small { font-size: 13px; color: var(--text-sub); }
+  .btn { font-family: inherit; font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; padding: 0 16px; height: 40px; min-width: 76px; cursor: pointer; }
+
+  /* 화면 1 */
+  .bad .btn { background: var(--primary); color: #fff; }
+
+  /* 화면 2 */
+  .good .btn { background: var(--primary); color: #fff; transition: background .12s, transform .06s; }
+  .good .btn:hover { background: #364fc7; }
+  .good .btn:active { transform: scale(.96); background: #2f44ad; }
+  .good .btn:focus-visible { outline: 3px solid #91a7ff; outline-offset: 2px; }
+  .good .btn:disabled { cursor: default; transform: none; }
+  .good .btn.pending { background: #91a7ff; }
+  .good .btn.done { background: var(--surface); color: var(--text-sub); }
+  .good .btn.ghost { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+  .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,.5); border-top-color: #fff; border-radius: 50%; animation: r .7s linear infinite; vertical-align: -1px; margin-right: 4px; }
+  @keyframes r { to { transform: rotate(360deg); } }
+
+  /* 스켈레톤 */
+  .sk { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+  .sk i { display: block; background: linear-gradient(90deg, #f1f3f5 25%, #e9ecef 50%, #f1f3f5 75%); background-size: 200% 100%; animation: sh 1.2s infinite; border-radius: 6px; }
+  @keyframes sh { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+  /* 빈 화면, 오류 화면 */
+  .state { text-align: center; padding: 56px 16px 0; }
+  .state .ic { font-size: 40px; margin-bottom: 12px; }
+  .state h3 { font-size: 17px; margin: 0 0 6px; }
+  .state p { font-size: 14px; color: var(--text-sub); margin: 0 0 20px; line-height: 1.6; }
+
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 20px; background: #1c1f26; color: #fff; border-radius: 10px; padding: 14px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .toast.err { background: var(--danger); }
+  .toast span { flex: 1; }
+  .toast button { font-family: inherit; background: none; border: 0; color: #91a7ff; font-weight: 700; font-size: 14px; cursor: pointer; padding: 4px; }
+  .toast.err button { color: #fff; text-decoration: underline; }
+  .count { font-size: 13px; color: var(--text-sub); margin: 4px 0 4px; }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <div class="row" id="teacher" hidden>
+    <button id="m-bad" class="on" onclick="setMode('bad')">화면 1</button>
+    <button id="m-good" onclick="setMode('good')">화면 2</button>
+  </div>
+  <div class="row">
+    <span>상황</span>
+    <button id="sc-normal" class="on" onclick="setScenario('normal')">보통</button>
+    <button id="sc-slow" onclick="setScenario('slow')">느린 인터넷</button>
+    <button id="sc-loadfail" onclick="setScenario('loadfail')">목록 불러오기 실패</button>
+    <button id="sc-reservefail" onclick="setScenario('reservefail')">예약 실패</button>
+    <button onclick="restart()">처음부터</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="phone bad" id="phone">
+    <div class="top">
+      <h1>공간 예약</h1>
+      <div class="seg">
+        <div id="tab-find" class="on" onclick="setTab('find')">공간 찾기</div>
+        <div id="tab-mine" onclick="setTab('mine')">내 예약</div>
+      </div>
+      <input id="q" class="search" placeholder="공간 이름으로 검색" oninput="render()">
+    </div>
+    <div id="area"></div>
+    <div id="toastBox"></div>
+  </div>
+</div>
+
+<script>
+  var SPACES = [
+    { id: 1, name: "소회의실 A", info: "3층 · 4명 · 화이트보드" },
+    { id: 2, name: "소회의실 B", info: "3층 · 4명 · 모니터" },
+    { id: 3, name: "중회의실", info: "2층 · 8명 · 모니터" },
+    { id: 4, name: "세미나실", info: "2층 · 20명 · 마이크" },
+    { id: 5, name: "집중실", info: "5층 · 1명 · 스탠드" },
+    { id: 6, name: "화상회의 부스", info: "5층 · 2명 · 웹캠" }
+  ];
+  var S = { mode: "bad", scenario: "normal", tab: "find", loading: true, failed: false, mine: [], pending: {}, toastTimer: null, loadTimer: null };
+
+  function $(id) { return document.getElementById(id); }
+  function delay() { return S.scenario === "slow" ? 4500 : 1200; }
+
+  function setMode(m) {
+    S.mode = m;
+    $("m-bad").classList.toggle("on", m === "bad");
+    $("m-good").classList.toggle("on", m === "good");
+    $("phone").className = "phone " + m;
+    restart();
+  }
+  function setScenario(s) {
+    S.scenario = s;
+    ["normal", "slow", "loadfail", "reservefail"].forEach(function (k) { $("sc-" + k).classList.toggle("on", k === s); });
+    restart();
+  }
+  function setTab(t) {
+    S.tab = t;
+    $("tab-find").classList.toggle("on", t === "find");
+    $("tab-mine").classList.toggle("on", t === "mine");
+    $("q").style.display = t === "find" ? "" : "none";
+    render();
+  }
+  function restart() {
+    S.mine = []; S.pending = {}; $("q").value = ""; hideToast();
+    setTab("find");
+    load();
+  }
+  function load() {
+    clearTimeout(S.loadTimer);
+    S.loading = true; S.failed = false; render();
+    S.loadTimer = setTimeout(function () {
+      S.loading = false; S.failed = S.scenario === "loadfail"; render();
+    }, delay());
+  }
+
+  function isMine(id) { return S.mine.some(function (r) { return r.id === id; }); }
+
+  function reserve(id) {
+    var sp = SPACES.filter(function (s) { return s.id === id; })[0];
+    if (S.mode === "bad") {
+      setTimeout(function () {
+        if (S.scenario === "reservefail") return;
+        S.mine.push({ id: id, name: sp.name });
+        render();
+      }, 1500);
+      return;
+    }
+    S.pending[id] = true; render();
+    setTimeout(function () {
+      delete S.pending[id];
+      if (S.scenario === "reservefail") {
+        render();
+        toast("예약하지 못했어요. 잠시 후 다시 시도해 주세요.", "다시 시도", function () { reserve(id); }, true);
+        return;
+      }
+      S.mine.push({ id: id, name: sp.name });
+      render();
+      toast(sp.name + " 예약이 완료됐어요.", "실행 취소", function () {
+        S.mine = S.mine.filter(function (r) { return r.id !== id; });
+        render(); toast("예약을 취소했어요.");
+      });
+    }, 1500);
+  }
+
+  function cancel(id) {
+    S.mine = S.mine.filter(function (r) { return r.id !== id; });
+    render();
+    if (S.mode === "good") toast("예약을 취소했어요.");
+  }
+
+  function toast(msg, actLabel, act, isErr) {
+    hideToast();
+    var box = $("toastBox");
+    var t = document.createElement("div");
+    t.className = "toast" + (isErr ? " err" : "");
+    t.setAttribute("role", "status");
+    var s = document.createElement("span"); s.textContent = (isErr ? "⚠ " : "✓ ") + msg; t.appendChild(s);
+    if (actLabel) {
+      var b = document.createElement("button"); b.textContent = actLabel;
+      b.onclick = function () { hideToast(); act(); };
+      t.appendChild(b);
+    }
+    box.appendChild(t);
+    S.toastTimer = setTimeout(hideToast, 5000);
+  }
+  function hideToast() { clearTimeout(S.toastTimer); $("toastBox").innerHTML = ""; }
+
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function render() {
+    var a = $("area"), good = S.mode === "good", h = "";
+
+    if (S.tab === "mine") {
+      if (S.mine.length === 0) {
+        if (good) h = "<div class='state'><div class='ic'>📅</div><h3>아직 예약한 공간이 없어요</h3><p>필요한 공간을 찾아 바로 예약해 보세요.</p><button class='btn' onclick=\"setTab('find')\">공간 찾아보기</button></div>";
+      } else {
+        if (good) h += "<div class='count'>예약 " + S.mine.length + "건</div>";
+        S.mine.forEach(function (r) {
+          h += "<div class='card'><div class='thumb'></div><div class='txt'><b>" + r.name + "</b><small>오늘 14:00~15:00</small></div>" +
+               "<button class='btn" + (good ? " ghost" : "") + "' onclick='cancel(" + r.id + ")'>취소</button></div>";
+        });
+      }
+      a.innerHTML = h; return;
+    }
+
+    if (S.loading) {
+      if (good) for (var i = 0; i < 4; i++)
+        h += "<div class='sk'><i style='width:52px;height:52px'></i><div style='flex:1'><i style='width:60%;height:14px;margin-bottom:8px'></i><i style='width:85%;height:12px'></i></div></div>";
+      a.innerHTML = h; return;
+    }
+
+    if (S.failed) {
+      if (good) h = "<div class='state'><div class='ic'>📡</div><h3>공간 목록을 불러오지 못했어요</h3><p>인터넷 연결을 확인한 뒤<br>다시 시도해 주세요.</p><button class='btn' onclick='load()'>다시 시도</button></div>";
+      a.innerHTML = h; return;
+    }
+
+    var q = $("q").value.trim();
+    var list = SPACES.filter(function (s) { return s.name.indexOf(q) !== -1 || s.info.indexOf(q) !== -1; });
+    if (list.length === 0) {
+      if (good) h = "<div class='state'><div class='ic'>🔍</div><h3>'" + esc(q) + "'에 맞는 공간이 없어요</h3><p>공간 이름의 일부만 입력하거나<br>'회의실', '4명'처럼 검색해 보세요.</p><button class='btn ghost' onclick=\"$('q').value='';render()\">검색어 지우기</button></div>";
+      a.innerHTML = h; return;
+    }
+
+    list.forEach(function (s) {
+      var btn;
+      if (!good) btn = "<button class='btn' onclick='reserve(" + s.id + ")'>예약</button>";
+      else if (S.pending[s.id]) btn = "<button class='btn pending' disabled><span class='spin'></span>예약 중</button>";
+      else if (isMine(s.id)) btn = "<button class='btn done' disabled>✓ 예약됨</button>";
+      else btn = "<button class='btn' onclick='reserve(" + s.id + ")'>예약</button>";
+      h += "<div class='card'><div class='thumb'></div><div class='txt'><b>" + s.name + "</b><small>" + s.info + "</small></div>" + btn + "</div>";
+    });
+    a.innerHTML = h;
+  }
+
+  // 주소 끝에 #teacher를 붙이면 화면 1과 2를 바꾸는 버튼이 나타난다
+  function teacher() { $("teacher").hidden = location.hash !== "#teacher"; }
+  window.addEventListener("hashchange", teacher);
+  teacher();
+  load();
+</script>
+</body>
+</html>

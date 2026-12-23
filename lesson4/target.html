@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>목표 화면</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e8ebf0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #1c1f26; }
+  .top { text-align: center; padding: 18px 16px 6px; }
+  .top button { font-size: 15px; padding: 10px 18px; border-radius: 8px; border: 0; background: #1c1f26; color: #fff; cursor: pointer; }
+  .screens { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; padding: 16px; }
+  .screen-title { text-align: center; font-weight: 700; margin-bottom: 8px; }
+  .phone { width: 360px; max-width: 100%; height: 740px; background: #f7f8fa; border-radius: 28px; border: 8px solid #1c1f26; position: relative; overflow: hidden; }
+
+  /* 공통 */
+  .chip-row, .tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .primary { background: #3b5bdb; color: #fff; border: 0; border-radius: 10px; padding: 14px; font-size: 16px; font-weight: 700; width: 100%; }
+
+  /* 화면 A */
+  .header { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 10px; background: #fff; }
+  .logo { font-size: 20px; font-weight: 800; color: #3b5bdb; }
+  .icon-btn { position: relative; width: 36px; height: 36px; border-radius: 50%; background: #f1f3f5; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .badge-dot { position: absolute; top: -3px; right: -3px; background: #e03131; color: #fff; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 1px 5px; }
+  .body { padding: 10px 16px 0; }
+  .search { background: #fff; border: 1px solid #dee2e6; border-radius: 10px; padding: 10px 12px; color: #868e96; font-size: 14px; }
+  .segment { display: flex; background: #e9ecef; border-radius: 10px; padding: 3px; margin-top: 12px; }
+  .segment div { flex: 1; text-align: center; padding: 7px 0; font-size: 13px; border-radius: 8px; color: #495057; }
+  .segment .on { background: #fff; font-weight: 700; color: #1c1f26; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .chip-row { margin: 12px 0; }
+  .chip { border: 1px solid #ced4da; border-radius: 16px; padding: 5px 12px; font-size: 13px; background: #fff; }
+  .chip.on { background: #1c1f26; color: #fff; border-color: #1c1f26; }
+  .card { display: flex; gap: 12px; background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); position: relative; }
+  .thumb { width: 64px; height: 64px; border-radius: 8px; flex-shrink: 0; }
+  .card h4 { margin: 2px 0 4px; font-size: 15px; }
+  .card p { margin: 0 0 6px; font-size: 12px; color: #868e96; }
+  .tag { font-size: 11px; background: #f1f3f5; color: #495057; border-radius: 4px; padding: 2px 6px; }
+  .status { position: absolute; top: 12px; right: 12px; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 2px 6px; }
+  .ok { background: #e6fcf5; color: #0ca678; }
+  .warn { background: #fff4e6; color: #e8590c; }
+  .fab { position: absolute; right: 18px; bottom: 130px; width: 54px; height: 54px; border-radius: 50%; background: #3b5bdb; color: #fff; font-size: 28px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(59,91,219,.4); }
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 76px; background: #1c1f26; color: #fff; font-size: 14px; border-radius: 10px; padding: 12px 14px; }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: #fff; border-top: 1px solid #e9ecef; display: flex; }
+  .tabbar div { flex: 1; text-align: center; font-size: 11px; color: #adb5bd; padding-top: 10px; }
+  .tabbar div span { display: block; font-size: 18px; }
+  .tabbar .on { color: #3b5bdb; font-weight: 700; }
+
+  /* 화면 B */
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 20px 20px 0 0; padding: 10px 18px 18px; }
+  .handle { width: 40px; height: 4px; background: #ced4da; border-radius: 4px; margin: 0 auto 12px; }
+  .sheet h3 { margin: 0 0 12px; font-size: 18px; }
+  .field { margin-bottom: 12px; }
+  .label { font-size: 12px; font-weight: 700; color: #495057; margin-bottom: 5px; }
+  .box { border: 1px solid #dee2e6; border-radius: 8px; padding: 9px 12px; font-size: 14px; display: flex; justify-content: space-between; }
+  .ph { color: #adb5bd; }
+  .row2 { display: flex; gap: 10px; }
+  .row2 > div { flex: 1; }
+  .stepper { display: flex; align-items: center; border: 1px solid #dee2e6; border-radius: 8px; }
+  .stepper span { flex: 1; text-align: center; padding: 8px 0; font-size: 15px; }
+  .stepper span:first-child, .stepper span:last-child { color: #3b5bdb; font-weight: 700; }
+  .opts { display: flex; gap: 14px; font-size: 14px; }
+  .radio, .check { display: inline-block; width: 16px; height: 16px; border: 2px solid #adb5bd; vertical-align: -3px; margin-right: 4px; }
+  .radio { border-radius: 50%; }
+  .radio.on { border: 5px solid #3b5bdb; }
+  .check { border-radius: 4px; }
+  .check.on { background: #3b5bdb; border-color: #3b5bdb; position: relative; }
+  .check.on::before { content: "✓"; color: #fff; font-size: 11px; position: absolute; left: 1px; top: -2px; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 14px; }
+  .switch { width: 44px; height: 26px; background: #3b5bdb; border-radius: 13px; position: relative; }
+  .switch::before { content: ""; position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; }
+  .text-btn { text-align: center; color: #868e96; font-size: 14px; margin-top: 10px; }
+
+  /* 이름표 */
+  .show [data-label] { outline: 2px dashed #e03131; outline-offset: 1px; }
+  .show [data-label]::after { content: attr(data-label); position: absolute; top: -9px; left: 4px; background: #e03131; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 3px; z-index: 50; white-space: nowrap; letter-spacing: 0; }
+  .show .header::after, .show .dim::after { top: 4px; }
+  .show .icon-btn::after, .show .fab::after { left: auto; right: calc(100% + 6px); top: 10px; }
+  .show .fab::after { top: 18px; }
+  .show .badge-dot::after { top: auto; bottom: -38px; left: auto; right: -4px; }
+  .show [data-label]:not(.fab):not(.toast):not(.tabbar):not(.status):not(.badge-dot):not(.sheet):not(.dim) { position: relative; }
+</style>
+</head>
+<body>
+
+<div class="top" id="top" hidden><button onclick="toggleLabels()" id="tbtn">구성 요소 이름표 보기</button></div>
+
+<div class="screens" id="screens">
+
+  <!-- 화면 A -->
+  <div>
+    <div class="screen-title">화면 A</div>
+    <div class="phone">
+      <div class="header" data-label="헤더">
+        <div class="logo">모여</div>
+        <div class="icon-btn" data-label="아이콘 버튼">🔔<span class="badge-dot" data-label="배지">3</span></div>
+      </div>
+      <div class="body">
+        <div class="search" data-label="검색창">🔍 공간 이름으로 검색</div>
+        <div class="segment" data-label="세그먼트 컨트롤">
+          <div class="on">오늘</div><div>내일</div><div>날짜 선택</div>
+        </div>
+        <div class="chip-row" data-label="칩 (필터)">
+          <span class="chip on">전체</span><span class="chip">4인 이하</span><span class="chip">모니터</span><span class="chip">조용한</span>
+        </div>
+
+        <div class="card" data-label="카드">
+          <div class="thumb" style="background:#d0ebff" data-label="썸네일"></div>
+          <div>
+            <h4>소회의실 A</h4>
+            <p>3층 · 오늘 14:00부터 가능</p>
+            <div class="tag-row" data-label="태그"><span class="tag">4인</span><span class="tag">화이트보드</span></div>
+          </div>
+          <span class="status ok" data-label="상태 배지">예약 가능</span>
+        </div>
+        <div class="card">
+          <div class="thumb" style="background:#fff3bf"></div>
+          <div>
+            <h4>세미나실</h4>
+            <p>2층 · 오늘 16:00부터 가능</p>
+            <div class="tag-row"><span class="tag">20인</span><span class="tag">빔프로젝터</span></div>
+          </div>
+          <span class="status warn">마감 임박</span>
+        </div>
+        <div class="card">
+          <div class="thumb" style="background:#e6fcf5"></div>
+          <div>
+            <h4>집중실</h4>
+            <p>5층 · 지금 바로 가능</p>
+            <div class="tag-row"><span class="tag">1인</span><span class="tag">조용한</span></div>
+          </div>
+          <span class="status ok">예약 가능</span>
+        </div>
+      </div>
+
+      <div class="fab" data-label="플로팅 액션 버튼">+</div>
+      <div class="toast" data-label="토스트">✓ 예약이 완료되었어요</div>
+      <div class="tabbar" data-label="하단 탭바">
+        <div class="on"><span>⌂</span>홈</div>
+        <div><span>▦</span>예약하기</div>
+        <div><span>☰</span>내 예약</div>
+        <div><span>◯</span>내 정보</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 화면 B -->
+  <div>
+    <div class="screen-title">화면 B</div>
+    <div class="phone">
+      <div class="header"><div class="logo">모여</div><div class="icon-btn">🔔</div></div>
+      <div class="dim" data-label="딤 (어두운 배경)"></div>
+      <div class="sheet" data-label="바텀시트">
+        <div class="handle"></div>
+        <h3>소회의실 A 예약</h3>
+
+        <div class="row2">
+          <div class="field">
+            <div class="label">날짜</div>
+            <div class="box" data-label="날짜 선택기"><span id="tomorrow"></span><span>📅</span></div>
+          </div>
+          <div class="field">
+            <div class="label">시간</div>
+            <div class="box" data-label="드롭다운"><span>14:00~16:00</span><span>▾</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label">인원</div>
+          <div class="stepper" data-label="스테퍼"><span>−</span><span>3명</span><span>+</span></div>
+        </div>
+
+        <div class="field">
+          <div class="label">이용 목적</div>
+          <div class="opts" data-label="라디오 버튼">
+            <label><span class="radio on"></span>회의</label>
+            <label><span class="radio"></span>스터디</label>
+            <label><span class="radio"></span>면접</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label">필요 비품</div>
+          <div class="opts" data-label="체크박스">
+            <label><span class="check on"></span>화이트보드</label>
+            <label><span class="check"></span>모니터</label>
+            <label><span class="check on"></span>HDMI</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label">요청 사항</div>
+          <div class="box" data-label="텍스트 입력칸"><span class="ph">예) 의자 2개 더 필요해요</span></div>
+        </div>
+
+        <div class="toggle-row" data-label="토글 스위치">
+          <span>이용 30분 전 알림 받기</span><span class="switch"></span>
+        </div>
+
+        <button class="primary" data-label="주요 버튼">예약하기</button>
+        <div class="text-btn" data-label="텍스트 버튼">취소</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  var d = new Date();
+  d.setDate(d.getDate() + 1);
+  document.getElementById("tomorrow").textContent =
+    (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + "일월화수목금토"[d.getDay()] + ")";
+
+  // 주소 끝에 #labels를 붙이면 버튼이 나타난다
+  function checkLabels() { document.getElementById("top").hidden = location.hash !== "#labels"; }
+  window.addEventListener("hashchange", checkLabels);
+  checkLabels();
+
+  function toggleLabels() {
+    var s = document.getElementById("screens");
+    var on = s.classList.toggle("show");
+    document.getElementById("tbtn").textContent = on ? "이름표 숨기기" : "구성 요소 이름표 보기";
+  }
+</script>
+</body>
+</html>

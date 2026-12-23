@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>통합 서비스 포털</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; background: #f3f5f8; color: #222; }
+  header { background: #1f3b64; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 18px; margin: 0; }
+  .counter { font-size: 13px; background: rgba(255,255,255,.15); padding: 6px 10px; border-radius: 6px; }
+  .counter button { margin-left: 8px; font-size: 12px; border: 0; border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  .layout { display: flex; min-height: calc(100vh - 52px); }
+  nav { width: 260px; background: #fff; border-right: 1px solid #dde2ea; padding: 12px 0; flex-shrink: 0; }
+  nav ul { list-style: none; margin: 0; padding: 0; }
+  nav li > div { padding: 8px 16px; cursor: pointer; font-size: 14px; }
+  nav li > div:hover { background: #eef2f8; }
+  nav ul ul { display: none; }
+  nav li.open > ul { display: block; }
+  nav ul ul div { padding-left: 32px; font-size: 13px; }
+  nav ul ul ul div { padding-left: 48px; }
+  nav ul ul ul ul div { padding-left: 64px; }
+  .folder::before { content: "▸ "; color: #888; }
+  li.open > .folder::before { content: "▾ "; }
+  main { flex: 1; padding: 28px; }
+  .card { background: #fff; border: 1px solid #dde2ea; border-radius: 8px; padding: 24px; max-width: 640px; }
+  .card h2 { margin-top: 0; font-size: 20px; }
+  .path { font-size: 12px; color: #888; margin-bottom: 8px; }
+  .found { color: #0a7a3a; font-weight: bold; }
+  @media (max-width: 700px) {
+    .layout { flex-direction: column; }
+    nav { width: 100%; border-right: 0; border-bottom: 1px solid #dde2ea; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>통합 서비스 포털</h1>
+  <div class="counter">클릭 수: <span id="count">0</span><button onclick="resetCount()">기록 초기화</button></div>
+</header>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main>
+    <div class="card" id="content">
+      <h2>통합 서비스 포털에 오신 것을 환영합니다</h2>
+      <p>왼쪽 메뉴에서 원하는 서비스를 선택하세요.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+  // 이번 달 둘째, 넷째 금요일
+  function fridays() {
+    var now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    var first = 1 + (5 - new Date(y, m, 1).getDay() + 7) % 7;
+    return [first + 7, first + 21].map(function (d) { return (m + 1) + "월 " + d + "일(금)"; }).join(", ");
+  }
+
+  var MENU = [
+    { t: "News & Notice", c: [
+      { t: "전체공지", p: "전체공지<br>· 정보보안 교육 이수 안내<br>· 주차장 도색 공사 안내<br>· 사내(교내) 설문조사 참여 요청" },
+      { t: "부서공지", p: "부서공지<br>등록된 공지가 없습니다." },
+      { t: "이벤트", p: "이벤트<br>진행 중인 이벤트가 없습니다." }
+    ]},
+    { t: "업무지원", c: [
+      { t: "운영지원팀", c: [
+        { t: "e-Form", c: [
+          { t: "정산 신청서", p: "정산 신청서 작성 페이지입니다." },
+          { t: "일반 신청서", p: "일반 신청서 작성 페이지입니다." }
+        ]}
+      ]},
+      { t: "총무팀", c: [
+        { t: "자산 관리", p: "자산 관리 페이지입니다. 담당자만 접근할 수 있습니다." },
+        { t: "시설물 신청", c: [
+          { t: "공간 사용 신청", p: "<span class='found'>회의실·스터디룸 예약 페이지입니다. (과제 1 완료)</span>" },
+          { t: "비품 수리 요청", p: "비품 수리 요청 페이지입니다." }
+        ]}
+      ]}
+    ]},
+    { t: "리소스센터", c: [
+      { t: "Resource Hub", c: [
+        { t: "양식 다운로드", p: "양식 다운로드<br>· 휴가 신청서 양식<br>· 출장 보고서 양식" },
+        { t: "매뉴얼", p: "시스템 사용 매뉴얼(PDF)" }
+      ]},
+      { t: "시설 안내", p: "시설 안내<br>3층: 소회의실 A·B / 2층: 세미나실<br>※ 예약은 해당 부서 메뉴를 이용하세요." }
+    ]},
+    { t: "커뮤니티", c: [
+      { t: "자유게시판", p: "자유게시판<br>· 점심 맛집 공유합니다<br>· 분실물 찾아요" },
+      { t: "아카이브", c: [
+        { t: "협업 문서함", c: [
+          { t: "기록물", p: "<span class='found'>회의록 목록입니다. 지난주 회의록이 여기에 있습니다. (과제 2 완료)</span>" }
+        ]},
+        { t: "사진첩", p: "사진첩<br>등록된 사진이 없습니다." }
+      ]}
+    ]},
+    { t: "자료실", c: [
+      { t: "회의 관련 양식", p: "회의 관련 양식<br>· 회의록 작성 양식(빈 양식)<br>· 회의실 이용 수칙" },
+      { t: "규정집", p: "규정집<br>· 운영 규정<br>· 보안 규정" }
+    ]},
+    { t: "e-Service", c: [
+      { t: "증명서 발급", p: "증명서 발급 페이지입니다." },
+      { t: "모바일 서비스", p: "모바일 앱 설치 안내" }
+    ]},
+    { t: "마이페이지", c: [
+      { t: "내 신청 내역", p: "내 신청 내역<br>신청 내역이 없습니다." },
+      { t: "프로필 사진 변경", p: "프로필 사진 변경 페이지입니다." }
+    ]},
+    { t: "환경설정", c: [
+      { t: "계정", c: [
+        { t: "보안 정보 수정", p: "<span class='found'>비밀번호 변경 페이지입니다. (과제 3 완료)</span>" }
+      ]},
+      { t: "알림 설정", p: "알림 설정 페이지입니다." }
+    ]},
+    { t: "기타", c: [
+      { t: "서비스", c: [
+        { t: "운영 정보", c: [
+          { t: "운영 캘린더", p: "<span class='found'>이번 달 시설 휴관일: " + fridays() + " (과제 4 완료)</span>" }
+        ]}
+      ]},
+      { t: "고객센터", c: [
+        { t: "FAQ", p: "자주 묻는 질문<br>Q. 로그인이 안 돼요<br>Q. 증명서는 어디서 발급하나요?" }
+      ]}
+    ]}
+  ];
+
+  var count = 0;
+  function bump() { count++; document.getElementById("count").textContent = count; }
+  function resetCount() { count = 0; document.getElementById("count").textContent = 0; }
+
+  function build(items, path) {
+    var ul = document.createElement("ul");
+    items.forEach(function (it) {
+      var li = document.createElement("li");
+      var d = document.createElement("div");
+      d.textContent = it.t;
+      var here = path.concat(it.t);
+      if (it.c) {
+        d.className = "folder";
+        d.onclick = function () { li.classList.toggle("open"); bump(); };
+        li.appendChild(d);
+        li.appendChild(build(it.c, here));
+      } else {
+        d.onclick = function () {
+          bump();
+          document.getElementById("content").innerHTML =
+            "<div class='path'>" + here.join(" > ") + "</div><h2>" + it.t + "</h2><p>" + it.p + "</p>";
+        };
+        li.appendChild(d);
+      }
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+  document.getElementById("nav").appendChild(build(MENU, []));
+</script>
+</body>
+</html>
